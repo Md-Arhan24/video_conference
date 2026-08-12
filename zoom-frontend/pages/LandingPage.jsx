@@ -15,7 +15,7 @@ export const LandingPage = () => {
        <nav>
             <div className='nav-heading'>Apna College</div>
             <div className='nav-links'>
-                <p>Join As Guest</p>
+                <p onClick={() => {navigate('/dkdk')}} style={{cursor:"pointer"}}>Join As Guest</p>
                 <p onClick={nav} style={{cursor:"pointer"}}>Register</p>
                 {/* seo optimized */}
                 <div role='button' onClick={nav} style={{cursor:"pointer"}}>

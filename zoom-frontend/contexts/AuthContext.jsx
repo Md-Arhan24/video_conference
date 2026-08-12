@@ -7,7 +7,7 @@ import { useNavigate } from "react-router-dom";
 export const AuthContext = createContext({});
 
 const client = axios.create({
-    baseURL:"http://localhost:8000/api/user"
+    baseURL:"https://video-conference-backend-nv1y.onrender.com/api/user"
 });
 
 export const AuthProvider = ({children}) => {
