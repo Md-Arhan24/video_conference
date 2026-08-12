@@ -20,7 +20,7 @@ import { Router,Route, useNavigate } from "react-router-dom";
 
 //to store url
 const url = {};
-const server_url = "http://localhost:8000";
+const server_url = "https://video-conference-backend-nv1y.onrender.com/";
 
 //to connect one of the server
 let connections = {};
