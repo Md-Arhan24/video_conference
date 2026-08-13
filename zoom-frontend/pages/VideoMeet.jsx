@@ -14,9 +14,7 @@ import MicOffIcon from "@mui/icons-material/MicOff";
 import MicIcon from "@mui/icons-material/Mic";
 import StopScreenShareIcon from "@mui/icons-material/StopScreenShare";
 import Badge from "@mui/material/Badge";
-import { Router,Route, useNavigate } from "react-router-dom";
-
-
+import { Router, Route, useNavigate } from "react-router-dom";
 
 //to store url
 const url = {};
@@ -68,7 +66,7 @@ export const VideoMeet = () => {
   let [askUserName, setAskUserName] = useState(true);
 
   //if the above one is true then ask
-  let [username, setUserName] = useState(localStorage.getItem('name'));
+  let [username, setUserName] = useState(localStorage.getItem("name"));
 
   //to handle problem of asyunc nature of usesate
   const videoRef = useRef([]); //created a list
@@ -142,7 +140,10 @@ export const VideoMeet = () => {
       if (id == socketIdMy.current) continue;
 
       //add the steam
-      connections[id].addStream(window.localStream);
+      // connections[id].addStream(window.localStream);
+      window.localStream.getTracks().forEach((track) => {
+        connections[id].addTrack(track, window.localStream);
+      });
 
       connections[id]
         .createOffer()
@@ -178,10 +179,7 @@ export const VideoMeet = () => {
             console.log(e);
           }
           //black silence
-          let blacksilence = (...args) =>
-            new MediaStream([balck(...args), silent()]);
-          //set the local stream to black silence
-          window.localStream = blacksilence;
+         window.localStream = new MediaStream([balck(), silent()]);
           //make the user stream to blacksilence.
           localVideoRef.current.srcObject = window.localStream;
         }),
@@ -236,17 +234,12 @@ export const VideoMeet = () => {
   };
 
   //todo - adding message
-  let addMessage = (data,sender,socketIdSender) => {
+  let addMessage = (data, sender, socketIdSender) => {
+    setMessages((prev) => [...prev, { data: data, sender: sender }]);
 
-    setMessages((prev) => [
-      ...prev,{data:data,sender:sender}
-    ]);
-
-    if(socketIdSender != socketRef.current){
-      setNewMsg((newMsg) => newMsg+1);
+    if (socketIdSender != socketRef.current) {
+      setNewMsg((newMsg) => newMsg + 1);
     }
-
-
   };
 
   let connectToServer = async () => {
@@ -267,7 +260,7 @@ export const VideoMeet = () => {
 
       //user left, remove his id.
       socketRef.current.on("user-left", (id) => {
-        setVideos((videos) => videos.filter((video) => video.socketIdMy != id));
+        setVideos((videos) => videos.filter((video) => video.socketId !== id));
       });
 
       //user join, build peer to peer connection.
@@ -292,54 +285,66 @@ export const VideoMeet = () => {
           };
 
           //if the client has multile stream such as screen share, video etc then we are seding them as one stream rather then mutiple.
-          connections[socketListId].onaddstream = (event) => {
-            //check video exists or not
-            let videoExists = videoRef.current.find(
-              (video) => video.scoketId === socketListId,
-            );
-
-            if (videoExists) {
-              //the add it to stream
-              setVideos((videos) => {
-                const updateVideo = video.map((v) =>
-                  v.socketId == socketListId
-                    ? { ...v, stream: event.stream }
-                    : v,
-                );
-                //now the video is updated
-                videoRef.current = updateVideo;
-                return updateVideo;
-              });
-            } else {
-              //if stream does not exists lets create and add it.
-              let newVideo = {
-                socketId: socketListId,
-                stream: event.stream,
-                autoplay: true,
-                playsinline: true,
-              };
-
-              setVideos((video) => {
-                let updatedVideos = [...videos, newVideo];
-                videoRef.current = updatedVideos;
-                return updatedVideos;
-              });
-            }
+          connections[socketListId].ontrack = (event) => {
+            const stream = event.streams[0];
+            setVideos((prevVideos) => {
+              const exists = prevVideos.some(
+                (v) => v.socketId === socketListId,
+              );
+              const updated = exists
+                ? prevVideos.map((v) =>
+                    v.socketId === socketListId ? { ...v, stream } : v,
+                  )
+                : [
+                    ...prevVideos,
+                    {
+                      socketId: socketListId,
+                      stream,
+                      autoplay: true,
+                      playsinline: true,
+                    },
+                  ];
+              videoRef.current = updated;
+              return updated;
+            });
           };
 
           //if the local stema is not null
-          if (window.localStream != undefined && window.localStream != null) {
-            ///then we add it to connectison steam
-            connections[socketListId].addStream(window.localStream);
+          // if (window.localStream != undefined && window.localStream != null) {
+          //   ///then we add it to connectison steam
+          //   connections[socketListId].addStream(window.localStream);
+          // } else {
+          //   //we write logic for black scrre, when video is not playing - called as balck silence.
+          //   //add silent() in media stream
+          //   let blacksilence = (...args) =>
+          //     new MediaStream([balck(...args), silent()]);
+          //   //set the local stream to black silence
+          //   window.localStream = blacksilence;
+          //   //make the user stream to blacksilence.
+          //   connections[socketListId].addStream(window.localStream);
+          //   if (window.localStream) {
+          //     window.localStream.getTracks().forEach((track) => {
+          //       connections[socketListId].addTrack(track, window.localStream);
+          //     });
+          //   } else {
+          //     let blacksilence = (...args) =>
+          //       new MediaStream([balck(...args), silent()]);
+          //     window.localStream = blacksilence;
+          //     window.localStream.getTracks().forEach((track) => {
+          //       connections[socketListId].addTrack(track, window.localStream);
+          //     });
+          //   }
+          // }
+
+          if (window.localStream) {
+            window.localStream.getTracks().forEach((track) => {
+              connections[socketListId].addTrack(track, window.localStream);
+            });
           } else {
-            //we write logic for black scrre, when video is not playing - called as balck silence.
-            //add silent() in media stream
-            let blacksilence = (...args) =>
-              new MediaStream([balck(...args), silent()]);
-            //set the local stream to black silence
-            window.localStream = blacksilence;
-            //make the user stream to blacksilence.
-            connections[socketListId].addStream(window.localStream);
+           window.localStream = new MediaStream([balck(), silent()]);
+            window.localStream.getTracks().forEach((track) => {
+              connections[socketListId].addTrack(track, window.localStream);
+            });
           }
         });
 
@@ -350,7 +355,9 @@ export const VideoMeet = () => {
 
             //else try adding
             try {
-              connections[id2].addStream(window.localStream);
+              window.localStream.getTracks().forEach((track) => {
+                connections[id2].addTrack(track, window.localStream);
+              });
             } catch (e) {}
             //create an offer : In WebRTC applications (like a Zoom clone using Socket.io), you create an Offer after obtaining window.stream because the offer needs to contain the specific technical details of the media tracks you want to share
             connections[id2]
@@ -447,9 +454,9 @@ export const VideoMeet = () => {
   };
 
   let sendMessage = () => {
-    socketRef.current.emit('chat-msg',message,username);
+    socketRef.current.emit("chat-msg", message, username);
     setMessage("");
-  }
+  };
 
   let handleAudio = () => {
     const newState = !audio;
@@ -473,7 +480,9 @@ export const VideoMeet = () => {
 
     for (let d in connections) {
       if (d == socketRef.current.id) continue;
-      connections[d].addStream(window.localStream);
+      window.localStream.getTracks().forEach((track) => {
+        connections[d].addTrack(track, window.localStream);
+      });
       connections[d].createOffer().then((des) => [
         connections[d]
           .setLocalDescription(des)
@@ -502,10 +511,7 @@ export const VideoMeet = () => {
             console.log(e);
           }
           //black silence
-          let blacksilence = (...args) =>
-            new MediaStream([balck(...args), silent()]);
-          //set the local stream to black silence
-          window.localStream = blacksilence;
+         window.localStream = new MediaStream([balck(), silent()]);
           //make the user stream to blacksilence.
           localVideoRef.current.srcObject = window.localStream;
           getUserMedia();
@@ -513,13 +519,15 @@ export const VideoMeet = () => {
     );
   };
   let handleEnd = () => {
-    try{
+    try {
       let tracks = localVideoRef.current.srcObject.getTracks();
-      tracks.forEach(t => t.stop());
-    }catch(e){console.log(e)}
+      tracks.forEach((t) => t.stop());
+    } catch (e) {
+      console.log(e);
+    }
 
-    navigate('/home');
-  }
+    navigate("/home");
+  };
 
   let getDisplayMedia = async () => {
     if (screen) {
@@ -602,7 +610,13 @@ export const VideoMeet = () => {
               {audio !== true ? <MicOffIcon /> : <MicIcon />}
             </IconButton>
             <Badge badgeContent={newMsg} max={999} color="secondary">
-              <IconButton style={{ color: "white" }} onClick={() => {setShowModel(!showModel); setNewMsg(0)}}>
+              <IconButton
+                style={{ color: "white" }}
+                onClick={() => {
+                  setShowModel(!showModel);
+                  setNewMsg(0);
+                }}
+              >
                 <MessageIcon />
               </IconButton>
             </Badge>
@@ -615,24 +629,39 @@ export const VideoMeet = () => {
               )}
             </IconButton>
           </div>
-          {showModel == true ? <div className="chat">
+          {showModel == true ? (
+            <div className="chat">
               <h1>Chat</h1>
               <div className="chat-area">
                 <div className="msgArea">
-                   {messages.length > 0 ? messages.map((msg,idx) => {
-                     return(
-                      <div style={{marginBottom:"20px"}} key={idx}>
-                         <p style={{fontWeight:"bold"}}>{msg.sender}</p>
-                         <p>{msg.data}</p>
-
-                      </div>
-                     )
-                   }) : <h2>No Messages Yet</h2>}
+                  {messages.length > 0 ? (
+                    messages.map((msg, idx) => {
+                      return (
+                        <div style={{ marginBottom: "20px" }} key={idx}>
+                          <p style={{ fontWeight: "bold" }}>{msg.sender}</p>
+                          <p>{msg.data}</p>
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <h2>No Messages Yet</h2>
+                  )}
                 </div>
-              <TextField value={message} onChange={e => setMessage(e.target.value)} id="outlined-basic" label="Outlined" variant="outlined" />
-                <Button onClick={sendMessage} variant="contained">Send</Button>
+                <TextField
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  id="outlined-basic"
+                  label="Outlined"
+                  variant="outlined"
+                />
+                <Button onClick={sendMessage} variant="contained">
+                  Send
+                </Button>
               </div>
-          </div> : <></>}
+            </div>
+          ) : (
+            <></>
+          )}
         </div>
       )}
     </div>
