@@ -2,7 +2,7 @@ import React, { use, useEffect, useRef, useState } from "react";
 import TextField from "@mui/material/TextField";
 import Button from "@mui/material/Button";
 import { width } from "@mui/system";
-import "../src/videoMeet.css";
+import "../src/VideoMeet.css";
 import io from "socket.io-client";
 import CallEndIcon from "@mui/icons-material/CallEnd";
 import MessageIcon from "@mui/icons-material/Message";
